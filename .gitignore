@@ -4,7 +4,8 @@ __pycache__/
 *.egg-info/
 build/
 dist/
-assets/
+/assets/*
+!/assets/intro.png
 outputs/
 /datasets/*
 !/datasets/.gitkeep
