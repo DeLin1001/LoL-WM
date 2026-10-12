@@ -32,7 +32,7 @@ Latent world models often struggle with long-horizon planning, even when their s
 This repository contains the core Dual-WM training and planning implementation for **TwoRoom, Reacher, Push-T, Cube-Single, and Sokoban-Long**.
 
 - **Evaluate pretrained models:** [install](#installation), [prepare evaluation data](#data), [download checkpoints](#pretrained-checkpoints), then [run planning](#offset-100-evaluation).
-- **Train your own models:** [prepare training data](docs/data.md), then follow the [two-stage training example](#training).
+- **Train your own models:** [prepare training data](docs/data.md), then follow the [training examples](#training).
 - **Read or cite the work:** [paper](https://arxiv.org/abs/2609.37644) · [citation](#citation).
 
 All commands below run from the repository root in a Bash-compatible shell. The supplied training and planning configurations use CUDA.
@@ -107,11 +107,16 @@ Results are saved to `outputs/<task>_o100.json`.
 
 ## Training
 
-Training proceeds in two stages: first train the low-level model, then initialize high-level training from its final checkpoint. With the task's training dataset under `$STABLEWM_HOME/datasets`, run:
+With the task's training dataset under `$STABLEWM_HOME/datasets`, select the task configuration. Low-level training example:
 
 ```bash
 task=tworoom
 python -m scripts.train.dual_wm -cn "$task" stage=low
+```
+
+High-level training example:
+
+```bash
 python -m scripts.train.dual_wm -cn "$task" stage=high \
   init_from="$STABLEWM_HOME/checkpoints/low_${task}/weights_final.pt"
 ```
