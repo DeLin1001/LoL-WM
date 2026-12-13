@@ -1,6 +1,6 @@
-<h1 align="center">Dual-WM</h1>
+<h1 align="center">LoL-WM</h1>
 
-<h3 align="center">Beyond a Single Latent Space:<br>A Dual-Latent World Model for Long-Horizon Planning</h3>
+<h3 align="center">A Latent-over-Latent World Model for Long-Horizon Planning</h3>
 
 <p align="center">
   <a href="https://arxiv.org/abs/2609.37644"><img src="https://img.shields.io/badge/arXiv-2609.37644-b31b1b?logo=arxiv" alt="Paper on arXiv"></a>
@@ -18,18 +18,18 @@
 </p>
 
 <p align="center">
-  <img src="assets/intro.png" width="900" alt="Dual-WM overview: goal-cost concentration and recursive rollout drift in a single latent space; latent-space diagnostics; high-level route planning with low-level local execution.">
+  <img src="assets/intro.png" width="900" alt="LoL-WM overview showing goal-distance saturation, rollout error, and high-level subgoals guiding low-level actions.">
 </p>
 
-**Figure 1.** Overview of the long-horizon planning problem and our dual-latent solution. (a) Two failure modes in a single latent space: goal costs collapse for distant states, and recursive rollouts drift from the ground-truth future. (b) Latent-space diagnostics: the high-level space preserves task-distance contrast, while weighted rollout training reduces multi-step prediction error relative to one-step teacher forcing. (c) Dual-WM assigns coarse route planning to a high-level latent and precise local execution to a low-level latent.
+**Figure 1. Long-horizon planning with LoL-WM.** (a) Goal distances can saturate for distant candidates, and prediction errors accumulate over successive steps. (b) On held-out TwoRoom data, the high-level space preserves task-distance contrast, and LoRe reduces multi-step prediction error relative to one-step training. (c) LoL-WM encodes a window of low-level latents into a high-level state, plans a route through latent subgoals, and uses low-level actions for precise execution.
 
 ## Abstract
 
-Latent world models often struggle with long-horizon planning, even when their short-term predictions are accurate. Prediction errors accumulate during recursive rollout, while distance concentration in high-dimensional latent spaces can weaken the distinction between states at different distances from a goal. We introduce the Dual-Latent World Model (Dual-WM), which separates local execution from long-range planning through two distinct state representations and dynamics models. The low-level model captures fine-grained action-conditioned transitions, while the high-level model uses learned macro-actions to plan over longer temporal spans. We further propose Long-Horizon Representation Learning with Weighted Rollout (LoRe), which supervises self-generated predictions at both levels. Motivated by an analysis of recursive error propagation, LoRe uses exponential horizon weights with separate decay rates to balance multi-step supervision at each temporal scale. During planning, the high-level model generates latent subgoals, and the low-level model refines them into actions for precise execution. We evaluate from-scratch Dual-WM on five goal-conditioned visual control tasks against the task-wise strongest baselines without actor-guided proposals. At goal offsets of 50 and 100 environment steps, mean success increases from 75.9% to 84.4% and from 61.4% to 69.5%, respectively. At offset 100, Dual-WM outperforms these baselines on all five tasks and improves mean success over LeWM by 30.8 percentage points. Ablations and supporting analyses provide evidence that the proposed design learns more informative state representations for goal evaluation and improves consistency under recursive prediction. These results highlight the value of separating temporal roles and training across multiple horizons for reliable latent planning.
+Latent world models enable planning from visual observations by predicting the outcomes of candidate action sequences and evaluating their proximity to a goal in learned latent spaces. In goal-conditioned tasks that require long-horizon planning, prediction errors can compound and distort imagined trajectories, while distance concentration can make even accurately predicted outcomes difficult to rank. We introduce the Latent-over-Latent World Model (LoL-WM), which learns a high-level state from a window of low-level latents. The high-level model uses learned macro-actions to generate a sequence of latent subgoals for long-range planning. The low-level planner searches for executable actions by mapping its predicted windows into the subgoal space, then uses the low-level representation to match the final goal precisely. We further propose Long-Horizon Representation Learning with Weighted Rollout (LoRe), which trains both predictors on self-generated rollouts using separate exponential horizon weights to balance near- and far-horizon supervision. We evaluate LoL-WM on five goal-conditioned visual control tasks, with start and goal observations separated by 100 environment steps. Trained from scratch, LoL-WM outperforms the strongest task-wise baselines on all five tasks without actor-guided proposals. It achieves 69.5% mean success, compared with 63.5% for these baselines, and improves over LeWM by 30.8 percentage points.
 
 ## Getting started
 
-This repository contains the core Dual-WM training and planning implementation for **TwoRoom, Reacher, Push-T, Cube-Single, and Sokoban-Long**.
+This repository contains the core LoL-WM training and planning implementation for **TwoRoom, Reacher, Push-T, Cube-Single, and Sokoban-Long**.
 
 - **Evaluate pretrained models:** [install](#installation), [prepare evaluation data](#data), [download checkpoints](#pretrained-checkpoints), then [run planning](#offset-100-evaluation).
 - **Train your own models:** [prepare training data](docs/data.md), then follow the [training examples](#training).
@@ -42,8 +42,8 @@ All commands below run from the repository root in a Bash-compatible shell. The 
 Use Python **3.10 or newer** with CUDA-enabled PyTorch.
 
 ```bash
-git clone https://github.com/DeLin1001/Dual-WM-Official.git
-cd Dual-WM-Official
+git clone https://github.com/DeLin1001/LoL-WM.git
+cd LoL-WM
 python -m pip install -e ".[envs]"
 ```
 
@@ -64,7 +64,10 @@ Place the HDF5 files under `datasets/`. The [data preparation guide](docs/data.m
 
 ## Pretrained checkpoints
 
-The five task checkpoints are available on [Hugging Face](https://huggingface.co/Delin1001/Dual-WM-Checkpoints). Download and extract them into the default locations:
+The five task checkpoints are available on [Hugging Face](https://huggingface.co/Delin1001/Dual-WM-Checkpoints).
+
+<details>
+<summary>Download and extract all five checkpoints</summary>
 
 ```bash
 curl -L --fail --retry 3 \
@@ -73,6 +76,8 @@ curl -L --fail --retry 3 \
 mkdir -p checkpoints
 tar -xzf dual-wm-checkpoints.tar.gz -C checkpoints --strip-components=1
 ```
+
+</details>
 
 | Task | Config name | Pretrained checkpoint |
 | --- | --- | --- |
@@ -133,15 +138,14 @@ python -m scripts.plan.eval_wm -cn "$task" \
 
 ## Citation
 
-If you use Dual-WM in your research, please cite:
+If you use LoL-WM in your research, please cite:
 
 ```bibtex
-@article{zhao2026dualwm,
-  title   = {Beyond a Single Latent Space: A Dual-Latent World Model
-             for Long-Horizon Planning},
-  author  = {Zhao, Delin and Yue, Zhengrong and Zhuang, Shaobin
-             and He, Junlin and Chen, Xiaoyu and Wang, Zikang
-             and Liu, Yuxin and Wang, Limin and Wang, Yali},
+@article{zhao2026lolwm,
+  title   = {{LoL-WM}: A Latent-over-Latent World Model for Long-Horizon Planning},
+  author  = {Delin Zhao and Zhengrong Yue and Shaobin Zhuang and
+             Junlin He and Xiaoyu Chen and Zikang Wang and
+             Yuxin Liu and Limin Wang and Yali Wang},
   journal = {arXiv preprint arXiv:2609.37644},
   year    = {2026},
   url     = {https://arxiv.org/abs/2609.37644}
